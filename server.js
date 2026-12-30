@@ -1,0 +1,17 @@
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const { generateMaze, solveMaze } = require('./maze');
+const app = express(); const PORT = process.env.PORT || 3000;
+const dataDir = path.join(__dirname,'..','data'); const historyFile=path.join(dataDir,'history.json');
+if(!fs.existsSync(dataDir)) fs.mkdirSync(dataDir,{recursive:true});
+if(!fs.existsSync(historyFile)) fs.writeFileSync(historyFile,'[]');
+app.use(express.json({limit:'1mb'})); app.use(express.static(path.join(__dirname,'..','public')));
+const readHistory=()=>{try{return JSON.parse(fs.readFileSync(historyFile,'utf8'));}catch{return[];}};
+app.get('/api/health',(req,res)=>res.json({status:'ok',app:'MazeCraft'}));
+app.post('/api/maze/generate',(req,res)=>{try{const maze=generateMaze(req.body.rows,req.body.cols);res.json(maze);}catch(e){res.status(400).json({error:e.message});}});
+app.post('/api/maze/solve',(req,res)=>{try{const {maze,algorithm='bfs'}=req.body;if(!maze?.grid) return res.status(400).json({error:'Maze data is required.'});if(!['bfs','dfs','astar'].includes(algorithm))return res.status(400).json({error:'Choose BFS, DFS or A*.'});res.json(solveMaze(maze,algorithm));}catch(e){res.status(400).json({error:e.message});}});
+app.post('/api/history',(req,res)=>{const h=readHistory();const item={id:Date.now().toString(),createdAt:new Date().toISOString(),rows:req.body.rows,cols:req.body.cols,algorithm:req.body.algorithm||'Not solved',pathLength:req.body.pathLength||0};h.unshift(item);fs.writeFileSync(historyFile,JSON.stringify(h.slice(0,30),null,2));res.status(201).json(item);});
+app.get('/api/history',(req,res)=>res.json(readHistory()));
+app.delete('/api/history',(req,res)=>{fs.writeFileSync(historyFile,'[]');res.json({success:true});});
+app.listen(PORT,()=>console.log(`MazeCraft running at http://localhost:${PORT}`));
