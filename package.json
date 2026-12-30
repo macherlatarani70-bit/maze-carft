@@ -1,0 +1,9 @@
+{
+  "name": "mazecraft-fullstack",
+  "version": "1.0.0",
+  "description": "MazeCraft - procedural maze generator and intelligent solver",
+  "main": "src/server.js",
+  "scripts": {"start": "node src/server.js", "dev": "node --watch src/server.js"},
+  "dependencies": {"express": "^4.21.2"},
+  "engines": {"node": ">=18"}
+}
